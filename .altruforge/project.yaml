@@ -1,5 +1,5 @@
 schema_version: '0.1'
-enabled: false
+enabled: true
 project:
   repository: SkinyFlash/altruforge-mvp15-quality-pilot
   default_branch: main
