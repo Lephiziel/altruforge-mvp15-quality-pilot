@@ -5,6 +5,7 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -19,10 +20,19 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        if: hashFiles('go.mod') != ''
         with:
           go-version-file: go.mod
           cache: false
       - name: Run unit tests
+        if: hashFiles('go.mod') != ''
         run: go test -count=1 ./...
       - name: Test protected oracle selection
+        if: hashFiles('.altruforge/pilot/oracle/*.go') != ''
         run: go test -count=1 ./.altruforge/pilot/oracle
+      - name: Vet
+        if: hashFiles('go.mod') != ''
+        run: go vet ./...
+      - name: Explain skipped Go checks
+        if: hashFiles('go.mod') == ''
+        run: echo "No Go module exists on this revision; Go checks run once the fixture is added."
