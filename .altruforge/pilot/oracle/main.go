@@ -12,6 +12,7 @@ import (
 )
 
 type task struct {
+	id       string
 	file     string
 	testFile string
 	testName string
@@ -19,16 +20,19 @@ type task struct {
 
 var tasks = []task{
 	{
+		id:       "github:SkinyFlash/altruforge-mvp15-quality-pilot#2",
 		file:     "pilot/src/truncate_runes.go",
 		testFile: ".altruforge/pilot/oracles/truncate_runes_test.go",
 		testName: "TestPilotTruncateRunes",
 	},
 	{
+		id:       "github:SkinyFlash/altruforge-mvp15-quality-pilot#3",
 		file:     "pilot/src/normalize_whitespace.go",
 		testFile: ".altruforge/pilot/oracles/normalize_whitespace_test.go",
 		testName: "TestPilotNormalizeWhitespace",
 	},
 	{
+		id:       "github:SkinyFlash/altruforge-mvp15-quality-pilot#4",
 		file:     "pilot/src/parse_page_range.go",
 		testFile: ".altruforge/pilot/oracles/parse_page_range_test.go",
 		testName: "TestPilotParsePageRange",
@@ -47,6 +51,10 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("find workspace root: %w", err)
 	}
+	taskID := os.Getenv("ALTRUFORGE_TASK_ID")
+	if taskID == "" {
+		return errors.New("trusted selected task identity is unavailable")
+	}
 	// FinalizeCandidate moves HEAD to the immutable candidate commit before
 	// checks run. Compare that candidate with its first parent, not the now
 	// clean working tree. Restrict selection to source files changed by the
@@ -58,18 +66,9 @@ func run() error {
 		return fmt.Errorf("identify candidate source changes: %w", err)
 	}
 	changed := strings.Fields(string(output))
-	if len(changed) != 1 {
-		return fmt.Errorf("expected exactly one changed pilot source file, got %q", changed)
-	}
-	var selected *task
-	for i := range tasks {
-		if changed[0] == tasks[i].file {
-			selected = &tasks[i]
-			break
-		}
-	}
-	if selected == nil {
-		return fmt.Errorf("changed file %q has no frozen independent oracle", changed[0])
+	selected, err := selectTask(taskID, changed)
+	if err != nil {
+		return err
 	}
 
 	oraclePath := filepath.Join(root, filepath.FromSlash(selected.testFile))
@@ -107,4 +106,24 @@ func run() error {
 		return fmt.Errorf("run independent oracle: %w", err)
 	}
 	return nil
+}
+
+func selectTask(taskID string, changed []string) (*task, error) {
+	if len(changed) != 1 {
+		return nil, fmt.Errorf("expected exactly one changed pilot source file, got %q", changed)
+	}
+	var selected *task
+	for i := range tasks {
+		if tasks[i].id == taskID {
+			selected = &tasks[i]
+			break
+		}
+	}
+	if selected == nil {
+		return nil, fmt.Errorf("selected task %q has no frozen independent oracle", taskID)
+	}
+	if changed[0] != selected.file {
+		return nil, fmt.Errorf("selected task %q requires source file %q, candidate changed %q", taskID, selected.file, changed[0])
+	}
+	return selected, nil
 }

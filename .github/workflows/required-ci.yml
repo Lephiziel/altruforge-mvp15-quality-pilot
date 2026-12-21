@@ -24,3 +24,5 @@ jobs:
           cache: false
       - name: Run unit tests
         run: go test -count=1 ./...
+      - name: Test protected oracle selection
+        run: go test -count=1 ./.altruforge/pilot/oracle

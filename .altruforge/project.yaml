@@ -28,7 +28,7 @@ agent:
   independent_review: true
 execution:
   backend: docker
-  image: findrail-harness-go@sha256:5a0078de6b5bce207164a4930446271fca95c88fb8ffd14f8260aaa3154c704c
+  image: docker.io/library/golang:1.27.3-bookworm@sha256:025eefc1e8dbe63201734a72aaa0a55d7a077f2d8410432f8ae2f3e939f32871
   platform: linux/amd64
   network:
     mode: deny
