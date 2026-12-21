@@ -1,0 +1,57 @@
+schema_version: '0.1'
+enabled: false
+project:
+  repository: SkinyFlash/altruforge-mvp15-quality-pilot
+  default_branch: main
+tasks:
+  source: github_issues
+  required_labels:
+    - pilot-ready
+  excluded_labels:
+    - needs-design
+  selection: oldest_first
+  max_active_leases: 1
+  max_open_pull_requests: 3
+instructions:
+  - .altruforge/instructions.md
+policy:
+  allowed_paths:
+    - pilot/src/**
+  denied_paths:
+    - .altruforge/**
+    - .github/**
+    - README.md
+    - go.mod
+    - cmd/**
+agent:
+  backend: codex
+  independent_review: true
+execution:
+  backend: docker
+  image: docker.io/library/golang:1.27.3-bookworm@sha256:025eefc1e8dbe63201734a72aaa0a55d7a077f2d8410432f8ae2f3e939f32871
+  platform: linux/amd64
+  network:
+    mode: deny
+    allow_hosts: []
+  cpus: 1
+  memory_mb: 512
+checks:
+  - id: tests
+    argv: [go, test, -count=1, ./...]
+    timeout_seconds: 90
+    required: true
+  - id: vet
+    argv: [go, vet, ./...]
+    timeout_seconds: 90
+    required: true
+  - id: independent-oracle
+    argv: [go, run, .altruforge/pilot/oracle/main.go]
+    timeout_seconds: 90
+    required: true
+limits:
+  max_duration_seconds: 300
+  max_attempts: 1
+publication:
+  draft: true
+  auto_merge: false
+  branch_prefix: altruforge/mvp15-pilot
